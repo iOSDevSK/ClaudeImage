@@ -2,124 +2,129 @@
   <img src="assets/icon-1024.png" width="128" alt="ClaudeImage icon">
 </p>
 
-# ClaudeImage — Cmd+V obrázka do terminálu (Claude Code)
+# ClaudeImage — paste clipboard images into your terminal with Cmd+V
 
-Malá natívna macOS menu-bar appka (Swift, bez závislostí), ktorá rieši tento problém:
+A tiny native macOS menu-bar app (Swift, zero dependencies) that solves this problem:
 
-> CleanShot X (alebo čokoľvek iné) skopíruje obrázok do schránky. Vo Worde ho Cmd+V
-> vloží, ale v iTerm2 / Terminali s Claude Code paste obrázka nefunguje — obrázok
-> treba do okna pretiahnuť myšou, aby sa objavil ako `[Image #1]`.
+> CleanShot X (or anything else) copies a screenshot to the clipboard. Cmd+V
+> pastes it into Word just fine, but pasting an image into iTerm2 / Terminal
+> running Claude Code does nothing — you have to drag the file into the window
+> to get it in as `[Image #1]`.
 
-## Ako to funguje (návrh)
+## How it works
 
-Drag & drop súboru do terminálu v skutočnosti nerobí nič magické — terminál len
-vloží **cestu k súboru ako text** a Claude Code ju rozpozná ako obrázok. Appka
-teda robí presne to isté, len zo schránky:
+Dragging a file into a terminal isn't magic — the terminal just inserts the
+**file path as text**, and Claude Code recognizes it as an image. This app does
+exactly the same thing, straight from the clipboard:
 
 ```
-CleanShot X → Copy (obrázok v schránke)
+CleanShot X → Copy (image on the clipboard)
         │
-   Cmd+V v iTerm2
+   Cmd+V in iTerm2
         │
-ClaudeImage (CGEvent tap zachytí Cmd+V)
+ClaudeImage (CGEvent tap intercepts Cmd+V)
         │
-   Je v popredí terminál?  ──nie──▶ Cmd+V prejde normálne ďalej
-        │ áno
-   Je v schránke obrázok (a nie text)?  ──nie──▶ Cmd+V prejde normálne ďalej
-        │ áno
-   1. uloží PNG do ~/Pictures/ClaudeImage/img-YYYYMMDD-HHMMSS.png
-   2. dočasne vymení schránku za cestu k súboru
-   3. pošle syntetické Cmd+V (terminál vloží cestu textom)
-   4. po 0,6 s vráti pôvodný obrázok späť do schránky
+   Is a terminal frontmost?  ──no──▶ Cmd+V passes through unchanged
+        │ yes
+   Is there an image (and no text) on the clipboard?  ──no──▶ passes through
+        │ yes
+   1. saves a PNG to ~/Pictures/ClaudeImage/img-YYYYMMDD-HHMMSS.png
+   2. temporarily swaps the clipboard for the file path
+   3. sends a synthetic Cmd+V (the terminal pastes the path as text)
+   4. restores the original image to the clipboard after 0.6 s
         │
-Claude Code zobrazí [Image #1] — rovnako ako pri drag & drope
+Claude Code shows [Image #1] — exactly like drag & drop
 ```
 
-Ikonka v menu bare (medzi batériou a WiFi):
+The menu bar icon (between battery and Wi-Fi):
 
-![ClaudeImage v menu bare](assets/menubar.png)
+![ClaudeImage in the menu bar](assets/menubar.png)
 
-Kľúčové vlastnosti návrhu:
+Key design points:
 
-- **Zasahuje len v termináloch** (iTerm2, Terminal, Warp, kitty, Alacritty,
-  WezTerm, Ghostty). Vo Worde, Slacku atď. sa správanie Cmd+V nemení.
-- **Zasahuje len keď je v schránke čistý obrázok** (žiaden text). Keď kopíruješ
-  text, Cmd+V funguje ako doteraz.
-- **Skopírovaný súbor obrázka** (Cmd+C na .png vo Finderi, alebo CleanShot
-  „Copy file") sa vloží priamo ako jeho cesta — nič sa neukladá nanovo.
-- Schránka sa po vložení **obnoví do pôvodného stavu**, takže obrázok môžeš
-  hneď potom pastnúť aj do Wordu.
-- Súbory staršie ako 7 dní sa pri štarte appky automaticky mažú.
-- Syntetický Cmd+V je označený magic hodnotou v event source, takže ho vlastný
-  tap nezachytí druhýkrát (žiadna slučka).
+- **Only acts in terminals** (iTerm2, Terminal, Warp, kitty, Alacritty,
+  WezTerm, Ghostty). Cmd+V in Word, Slack, etc. is untouched.
+- **Only acts when the clipboard holds a pure image** (no text). Copied text
+  pastes exactly as before.
+- **A copied image file** (Cmd+C in Finder, or CleanShot "Copy file") is pasted
+  directly as its path — nothing gets re-saved.
+- The clipboard is **restored after the paste**, so you can immediately paste
+  the same image into a GUI app.
+- Saved screenshots older than 7 days are cleaned up on launch.
+- The synthetic Cmd+V is tagged with a magic event-source value so the app's
+  own tap lets it through (no interception loop).
 
-## Inštalácia
+## Installation
 
-**A) Hotová appka (Release):** stiahni `ClaudeImage-x.y.z.zip` z
-[Releases](https://github.com/iOSDevSK/ClaudeImage/releases), rozbaľ a presuň
-`ClaudeImage.app` do `/Applications`. Appka je podpísaná len ad-hoc, takže pri
-prvom otvorení macOS zahlási neznámeho vývojára — otvor ju cez
-pravý klik → **Open**, alebo zruš karanténu:
+**A) Prebuilt app (Release):** download `ClaudeImage.app.zip` from
+[Releases](https://github.com/iOSDevSK/ClaudeImage/releases), unzip, and move
+`ClaudeImage.app` to `/Applications`. The app is only ad-hoc signed, so macOS
+will warn about an unidentified developer on first launch — open it via
+right-click → **Open**, or clear the quarantine flag:
 
 ```bash
 xattr -d com.apple.quarantine /Applications/ClaudeImage.app
 ```
 
-**B) Build zo zdrojákov** (potrebuješ Xcode Command Line Tools):
+**B) Build from source** (requires Xcode Command Line Tools):
 
 ```bash
 ./build.sh
 open build/ClaudeImage.app
 ```
 
-## Prvé spustenie — povolenia
+## First launch — permissions
 
-Appka potrebuje **Accessibility** (kvôli odchytávaniu a posielaniu klávesov):
+The app needs **Accessibility** access (to intercept and post keystrokes):
 
-1. Po prvom spustení vyskočí systémový dialóg → **System Settings → Privacy &
-   Security → Accessibility** → povoľ **ClaudeImage**.
-2. Appka si to sama zistí a do pár sekúnd začne fungovať (netreba reštart).
+1. On first launch a system dialog appears → **System Settings → Privacy &
+   Security → Accessibility** → enable **ClaudeImage**.
+2. The app detects the grant within seconds — no restart needed.
 
-Po **rebuilde** (nový `./build.sh`) môže macOS vyžadovať povolenie znova —
-v Accessibility appku vypni/zapni, prípadne odstráň (−) a pridaj znova.
+After a **rebuild** (`./build.sh`), macOS may require the permission again —
+toggle ClaudeImage off/on in Accessibility, or remove (−) and re-add it.
 
-**Spúšťanie po štarte systému:** System Settings → General → Login Items →
-pridaj `build/ClaudeImage.app`.
+**Start at login:** System Settings → General → Login Items → add
+`ClaudeImage.app`.
 
-## Použitie
+## Usage
 
 1. CleanShot X → screenshot → **Copy**.
-2. Klikni do iTerm2 s bežiacim Claude Code.
-3. **Cmd+V** → do promptu sa vloží cesta a Claude Code ukáže `[Image #1]`.
+2. Click into iTerm2 with Claude Code running.
+3. **Cmd+V** → the file path is pasted and Claude Code shows `[Image #1]`.
 
-V menu bare (ikona fotky) sa dá appka dočasne vypnúť, otvoriť priečinok
-s obrázkami alebo ukončiť.
+Use the menu bar icon to temporarily disable the app, open the images folder,
+or quit.
 
-## Riešenie problémov
+## Troubleshooting
 
-- **Ikonka nie je v menu bare (macOS 26 + viac monitorov):** systém môže položku
-  umiestniť mimo obrazovku (window frame s x < 0), keď nemá uloženú preferovanú
-  pozíciu. Appka si ju preto pri štarte sama nastaví (`NSStatusItem Preferred
-  Position Item-0`). Ak by ikonka opäť zmizla, pomôže:
+- **Icon missing from the menu bar (macOS 26 + multiple displays):** the system
+  can park the status item off-screen (window frame with x < 0) when no
+  preferred position is stored. The app seeds its own position on launch
+  (`NSStatusItem Preferred Position Item-0`). If the icon ever disappears
+  again, run:
   `defaults write sk.dvoran.claudeimage "NSStatusItem Preferred Position Item-0" -float 200`
-  a reštart appky.
-- **Diagnostika:** appka loguje do `/tmp/ClaudeImage.log` (stav ikonky, pozícia
-  okna, obrazovky, event tap).
-- **Cmd+V nič nerobí:** skontroluj Accessibility povolenie — po každom rebuilde
-  ho macOS zruší (ad-hoc podpis) a treba ho v System Settings vypnúť/zapnúť.
+  and restart the app.
+- **Diagnostics:** the app logs to `/tmp/ClaudeImage.log` (status item state,
+  window position, screens, event tap).
+- **Cmd+V does nothing:** check the Accessibility permission — every rebuild
+  invalidates it (ad-hoc signature) and it must be toggled off/on in System
+  Settings.
 
-## Obmedzenia / poznámky
+## Limitations / notes
 
-- Keď je v popredí terminál, ale nebeží v ňom Claude Code (napr. vim), Cmd+V
-  s obrázkom v schránke vloží cestu k súboru ako text. To je zámer — appka
-  nevie, čo v termináli beží. Dá sa dočasne vypnúť cez menu bar.
-- VS Code (integrovaný terminál) nie je v zozname zámerne — appka nevie
-  rozlíšiť, či je fokus v editore alebo v termináli. Bundle ID sa dá doplniť
-  v `Sources/main.swift` (`terminalBundleIDs`).
-- Nezávisle od tejto appky: novšie verzie Claude Code vedia obrázok zo schránky
-  vložiť aj natívne cez **Ctrl+V** (nie Cmd+V). Ak ti to nejde, skús updatnúť
-  Claude Code — táto appka ale rieši aj muscle-memory Cmd+V.
+- When a terminal is frontmost but Claude Code isn't running in it (e.g. vim),
+  Cmd+V with an image on the clipboard still pastes the file path as text.
+  That's by design — the app can't see what runs inside the terminal. Disable
+  it temporarily from the menu bar if needed.
+- VS Code (integrated terminal) is intentionally not in the list — the app
+  can't tell whether focus is in the editor or the terminal. Add bundle IDs in
+  `Sources/main.swift` (`terminalBundleIDs`) if you want it.
+- Independently of this app: recent versions of Claude Code can paste clipboard
+  images natively with **Ctrl+V** (not Cmd+V). If that doesn't work for you,
+  try updating Claude Code — this app additionally covers the muscle-memory
+  Cmd+V and works in any terminal.
 
-## Licencia
+## License
 
 [MIT](LICENSE)

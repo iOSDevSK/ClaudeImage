@@ -14,5 +14,5 @@ cp assets/AppIcon.icns "$BUNDLE/Contents/Resources/AppIcon.icns"
 
 codesign --force -s - --identifier sk.dvoran.claudeimage "$BUNDLE"
 
-echo "Hotovo: $BUNDLE"
-echo "Spusti:  open $BUNDLE"
+echo "Done: $BUNDLE"
+echo "Run:  open $BUNDLE"

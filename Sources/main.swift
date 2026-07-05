@@ -94,13 +94,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let menu = NSMenu()
 
-        let toggle = NSMenuItem(title: "Zapnuté", action: #selector(toggleEnabled(_:)), keyEquivalent: "")
+        let toggle = NSMenuItem(title: "Enabled", action: #selector(toggleEnabled(_:)), keyEquivalent: "")
         toggle.target = self
         toggle.state = .on
         menu.addItem(toggle)
 
         let openFolder = NSMenuItem(
-            title: "Otvoriť priečinok s obrázkami",
+            title: "Open Images Folder",
             action: #selector(openFolder(_:)),
             keyEquivalent: ""
         )
@@ -109,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(
-            title: "Ukončiť ClaudeImage",
+            title: "Quit ClaudeImage",
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         ))
