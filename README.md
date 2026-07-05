@@ -35,6 +35,10 @@ ClaudeImage (CGEvent tap zachytí Cmd+V)
 Claude Code zobrazí [Image #1] — rovnako ako pri drag & drope
 ```
 
+Ikonka v menu bare (medzi batériou a WiFi):
+
+![ClaudeImage v menu bare](assets/menubar.png)
+
 Kľúčové vlastnosti návrhu:
 
 - **Zasahuje len v termináloch** (iTerm2, Terminal, Warp, kitty, Alacritty,
@@ -49,7 +53,19 @@ Kľúčové vlastnosti návrhu:
 - Syntetický Cmd+V je označený magic hodnotou v event source, takže ho vlastný
   tap nezachytí druhýkrát (žiadna slučka).
 
-## Build
+## Inštalácia
+
+**A) Hotová appka (Release):** stiahni `ClaudeImage-x.y.z.zip` z
+[Releases](https://github.com/iOSDevSK/ClaudeImage/releases), rozbaľ a presuň
+`ClaudeImage.app` do `/Applications`. Appka je podpísaná len ad-hoc, takže pri
+prvom otvorení macOS zahlási neznámeho vývojára — otvor ju cez
+pravý klik → **Open**, alebo zruš karanténu:
+
+```bash
+xattr -d com.apple.quarantine /Applications/ClaudeImage.app
+```
+
+**B) Build zo zdrojákov** (potrebuješ Xcode Command Line Tools):
 
 ```bash
 ./build.sh
